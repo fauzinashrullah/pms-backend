@@ -3,39 +3,55 @@ package main
 import (
 	"log"
 	"net/http"
-	"pms-be/databse"
-	"pms-be/handlers"
-	"pms-be/repositories"
-	"pms-be/routes"
-	"pms-be/services"
+	"pms-be/auth/database"
+	authHandler "pms-be/auth/handlers"
+	"pms-be/auth/middleware"
+	authRepo "pms-be/auth/repositories"
+	authService "pms-be/auth/services"
+	expenseHandler "pms-be/expenses/handlers"
+	expenseRepo "pms-be/expenses/repositories"
+	expenseService "pms-be/expenses/services"
 )
 
 func main() {
+	// Connect to the database
 	db, err := database.ConnectDB()
 	if err != nil {
 		log.Fatal(err)
 	}
 
+	// Ensure the database connection is closed when the main function exits
 	defer db.Close()
 
+	// Ping the database to ensure the connection is valid
 	if err := db.Ping(); err != nil {
 		log.Fatal(err)
 	}
 
+	mux := http.NewServeMux()
+
+	// Middleware
+	middleware := &middleware.Middleware{}
+
 	// Repository
-	userRepository := &repositories.UserRepository{DB: db}
+	authRepository := &authRepo.AuthRepository{DB: db}
+	expenseRepository := &expenseRepo.ExpenseRepository{DB: db}
 
 	// Service
-	userService := &services.UserService{Repository: userRepository}
+	authService := &authService.AuthService{Repository: authRepository}
+	expenseService := &expenseService.ExpenseService{Repository: expenseRepository}
 
 	// Handler
-	authHandler := &handlers.AuthHandler{Service: userService}
+	authHandler := &authHandler.AuthHandler{Service: authService}
+	expenseHandler := &expenseHandler.ExpenseHandler{Service: expenseService}
 
-	//Router
-	router := routes.SetupRoutes(authHandler)
+	// Setup routes
+	authHandler.SetupRoutes(mux)
+	expenseHandler.SetupRoutes(mux, middleware.RequireAuth())
 
+	// Start the server
 	log.Println("Server is running on port 8080...")
-	if err := http.ListenAndServe(":8080", router); err != nil {
+	if err := http.ListenAndServe(":8080", mux); err != nil {
 		log.Fatal(err)
 	}
 }

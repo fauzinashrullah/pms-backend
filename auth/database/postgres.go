@@ -4,6 +4,7 @@ import (
 	"database/sql"
 	"fmt"
 	"os"
+	"pms-be/shared/errors"
 
 	_ "github.com/jackc/pgx/v5/stdlib"
 	"github.com/joho/godotenv"
@@ -16,10 +17,10 @@ func init() {
 	dsn = os.Getenv("DATABASE_URL")
 }
 
-func ConnectDB() (*sql.DB, error) {
+func ConnectDB() (*sql.DB, *errors.AppError) {
 
 	if dsn == "" {
-		return nil, fmt.Errorf("DATABASE_URL environment variable is not set")
+		return nil, errors.New(errors.CodeDatabaseError, "DATABASE_URL environment variable is not set")
 	}
 
 	db, err := sql.Open(
@@ -28,12 +29,16 @@ func ConnectDB() (*sql.DB, error) {
 	)
 
 	if err != nil {
-		return nil, fmt.Errorf("failed to connect to the database: %v", err)
+		return nil, errors.New(errors.CodeDatabaseError, "failed to connect to the database")
 	}
 
 	if err := db.Ping(); err != nil {
 		db.Close()
-		return nil, fmt.Errorf("failed to ping the database: %v", err)
+		return nil, &errors.AppError{
+			Code:    errors.CodeDatabaseError,
+			Message: "failed to ping the database",
+			Err:     err,
+		}
 	}
 
 	fmt.Println("Connected to the database successfully!")
