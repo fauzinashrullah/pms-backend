@@ -3,11 +3,13 @@ package handlers
 import (
 	"encoding/json"
 	"net/http"
+	"pms-be/expenses/dto"
 	"pms-be/expenses/models"
 	"pms-be/expenses/services"
 	"pms-be/shared/errors"
 	"pms-be/shared/response"
 	"strconv"
+	"time"
 )
 
 type ExpenseHandler struct {
@@ -40,8 +42,43 @@ func (h *ExpenseHandler) SetupRoutes(
 	mux.Handle("GET /expenses",
 		auth(http.HandlerFunc(
 			func(w http.ResponseWriter, r *http.Request) {
+				query := r.URL.Query()
+				var startDate, endDate *time.Time
 
-				expenses, err := h.Service.GetExpensesByUserID(r)
+				if value := query.Get("startDate"); value != "" {
+					parsed, error := time.Parse("2006-01-02", value)
+					if error != nil {
+						errors.WriteHTTP(w, errors.New(errors.CodeInvalidInput, error.Error()))
+						return
+					}
+					startDate = &parsed
+
+				}
+
+				if value := query.Get("endDate"); value != "" {
+					parsed, error := time.Parse("2006-01-02", value)
+					if error != nil {
+						errors.WriteHTTP(w, errors.New(errors.CodeInvalidInput, error.Error()))
+						return
+					}
+					endDate = &parsed
+
+				}
+
+				var category *models.ExpenseCategory
+
+				if value := query.Get("category"); value != "" {
+					parsed := models.ExpenseCategory(value)
+					category = &parsed
+				}
+
+				filter := &dto.ExpenseFilter{
+					StartDate: startDate,
+					EndDate:   endDate,
+					Category:  category,
+				}
+
+				expenses, err := h.Service.GetExpensesByUserID(*filter, r)
 				if err != nil {
 					errors.WriteHTTP(w, err)
 					return
@@ -125,6 +162,19 @@ func (h *ExpenseHandler) SetupRoutes(
 
 				response.JSON(w, http.StatusOK, message("Delete expense successfully"))
 			})))
+
+	// Summary
+	mux.Handle("GET /expenses/summary",
+		auth(http.HandlerFunc(
+			func(w http.ResponseWriter, r *http.Request) {
+				summaryOverview, err := h.Service.GetSummary(r)
+				if err != nil {
+					errors.WriteHTTP(w, err)
+					return
+				}
+				response.JSON(w, http.StatusOK, summaryOverview)
+			})))
+
 	return mux
 }
 

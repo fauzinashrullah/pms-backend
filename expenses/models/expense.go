@@ -8,9 +8,9 @@ type Expense struct {
 	Quantity    int64           `json:"quantity"`
 	Amount      float64         `json:"amount"`
 	Category    ExpenseCategory `json:"category"`
+	ExpenseDate string          `json:"expense_date"`
 	Description string          `json:"description"`
 	UserID      int64           `json:"user_id"`
-	ExpenseDate string          `json:"expense_date"`
 	CreatedAt   string          `json:"created_at"`
 	UpdatedAt   string          `json:"updated_at"`
 }
@@ -37,11 +37,8 @@ func (e *Expense) Validate() *errors.AppError {
 		}
 	}
 
-	if !e.Category.isValid() {
-		return &errors.AppError{
-			Code:    errors.CodeInvalidInput,
-			Message: "invalid expense category",
-		}
+	if err := e.Category.IsValid(); err != nil {
+		return err
 	}
 
 	if e.ExpenseDate == "" {
@@ -54,7 +51,7 @@ func (e *Expense) Validate() *errors.AppError {
 	return nil
 }
 
-func (c ExpenseCategory) isValid() bool {
+func (c ExpenseCategory) IsValid() *errors.AppError {
 	switch c {
 	case CategoryKebutuhan,
 		CategoryMakan,
@@ -65,8 +62,33 @@ func (c ExpenseCategory) isValid() bool {
 		CategoryOperasional,
 		CategoryMaintenance,
 		CategoryModifikasi:
-		return true
+		return nil
 	default:
-		return false
+		return errors.New(errors.CodeInvalidInput, "invalid expense category")
 	}
 }
+
+type ExpenseSummary struct {
+	Daily             float64                `json:"daily"`
+	Monthly           float64                `json:"monthly"`
+	MonthlyByCategory []ExpenseCategoryMonth `json:"monthlyByCategory"`
+}
+
+type ExpenseCategoryMonth struct {
+	Total    float64           `json:"total"`
+	Category ExpenseCategory `json:"category"`
+}
+
+type ExpenseCategory string
+
+const (
+	CategoryKebutuhan   ExpenseCategory = "KEBUTUHAN"
+	CategoryMakan       ExpenseCategory = "MAKAN"
+	CategoryJajan       ExpenseCategory = "JAJAN"
+	CategoryHighValue   ExpenseCategory = "HIGH_VALUE"
+	CategoryWearable    ExpenseCategory = "WEARABLE"
+	CategoryHousehold   ExpenseCategory = "HOUSEHOLD"
+	CategoryOperasional ExpenseCategory = "OPERASIONAL"
+	CategoryMaintenance ExpenseCategory = "MAINTENANCE"
+	CategoryModifikasi  ExpenseCategory = "MODIFIKASI"
+)

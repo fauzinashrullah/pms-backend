@@ -2,6 +2,7 @@ package services
 
 import (
 	"net/http"
+	"pms-be/expenses/dto"
 	"pms-be/expenses/models"
 	"pms-be/expenses/repositories"
 	"pms-be/shared/errors"
@@ -27,13 +28,20 @@ func (s *ExpenseService) CreateExpense(expense *models.Expense, r *http.Request)
 	return s.Repository.CreateExpense(expense)
 }
 
-func (s *ExpenseService) GetExpensesByUserID(r *http.Request) ([]*models.Expense, *errors.AppError) {
+func (s *ExpenseService) GetExpensesByUserID(filter dto.ExpenseFilter, r *http.Request) ([]*dto.ExpenseResponse, *errors.AppError) {
 	userID, err := getUserID(r)
 	if err != nil {
 		return nil, err
-
 	}
-	return s.Repository.GetExpensesByUserID(userID)
+
+	if filter.Category != nil {
+		if err := filter.Category.IsValid(); err != nil {
+			return nil, err
+		}
+	}
+
+	filter.UserID = userID
+	return s.Repository.GetExpensesByUserID(filter)
 }
 
 func (s *ExpenseService) GetExpenseByID(expenseID int64, r *http.Request) (*models.Expense, *errors.AppError) {
@@ -47,16 +55,10 @@ func (s *ExpenseService) GetExpenseByID(expenseID int64, r *http.Request) (*mode
 		return nil, err
 	}
 	if expense == nil {
-		return nil, &errors.AppError{
-			Code:    errors.CodeNotFound,
-			Message: "expense not found",
-		}
+		return nil, errors.New(errors.CodeNotFound, err.Error())
 	}
 	if expense.UserID != userID {
-		return nil, &errors.AppError{
-			Code:    errors.CodeUnauthorized,
-			Message: "You are not authorized to view this expense",
-		}
+		return nil, errors.New(errors.CodeForbidden, err.Error())
 	}
 	return expense, nil
 }
@@ -72,22 +74,17 @@ func (s *ExpenseService) DeleteExpense(expenseID int64, r *http.Request) *errors
 		return err
 	}
 	if expense == nil {
-		return &errors.AppError{
-			Code:    errors.CodeNotFound,
-			Message: "expense not found",
-		}
+		return errors.New(errors.CodeNotFound, "Expense not found")
+
 	}
 	if expense.UserID != userID {
-		return &errors.AppError{
-			Code:    errors.CodeUnauthorized,
-			Message: "You are not authorized to delete this expense",
-		}
+		return errors.New(errors.CodeForbidden, "You are not authorized to delete this expense")
 	}
 	return s.Repository.DeleteExpense(expenseID)
 }
 
 func (s *ExpenseService) UpdateExpense(expenseID string, newExpense *models.Expense, r *http.Request) *errors.AppError {
-	
+
 	expenseIDInt, error := strconv.ParseInt(expenseID, 10, 64)
 	if error != nil {
 		return &errors.AppError{
