@@ -7,6 +7,7 @@ import (
 	"pms-be/expenses/repositories"
 	"pms-be/shared/errors"
 	"strconv"
+	"time"
 )
 
 type ExpenseService struct {
@@ -32,6 +33,36 @@ func (s *ExpenseService) GetExpensesByUserID(filter dto.ExpenseFilter, r *http.R
 	userID, err := getUserID(r)
 	if err != nil {
 		return nil, err
+	}
+
+	if filter.Date == nil {
+		date := time.Now()
+		filter.Date = &date
+	}
+
+	startDate := time.Date(
+		filter.Date.Year(),
+		filter.Date.Month(),
+		1,
+		0, 0, 0, 0,
+		filter.Date.Location(),
+	)
+
+	// Akhir bulan
+	endDate := time.Date(
+		filter.Date.Year(),
+		filter.Date.Month()+1,
+		0,
+		0, 0, 0, 0,
+		filter.Date.Location(),
+	)
+
+	if filter.Monthly {
+		filter.StartOfMonth = &startDate
+		filter.EndOfMonth = &endDate
+	} else {
+		filter.StartOfMonth = filter.Date
+		filter.EndOfMonth = filter.Date
 	}
 
 	if filter.Category != nil {

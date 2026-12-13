@@ -43,26 +43,24 @@ func (h *ExpenseHandler) SetupRoutes(
 		auth(http.HandlerFunc(
 			func(w http.ResponseWriter, r *http.Request) {
 				query := r.URL.Query()
-				var startDate, endDate *time.Time
+				var date *time.Time
 
-				if value := query.Get("startDate"); value != "" {
+				if value := query.Get("date"); value != "" {
 					parsed, error := time.Parse("2006-01-02", value)
 					if error != nil {
 						errors.WriteHTTP(w, errors.New(errors.CodeInvalidInput, error.Error()))
 						return
 					}
-					startDate = &parsed
+					date = &parsed
 
 				}
 
-				if value := query.Get("endDate"); value != "" {
-					parsed, error := time.Parse("2006-01-02", value)
-					if error != nil {
-						errors.WriteHTTP(w, errors.New(errors.CodeInvalidInput, error.Error()))
-						return
-					}
-					endDate = &parsed
+				monthlyStr := r.URL.Query().Get("monthly")
 
+				monthly, error := strconv.ParseBool(monthlyStr)
+				if error != nil {
+					errors.WriteHTTP(w, errors.New(errors.CodeInvalidInput, error.Error()))
+					return
 				}
 
 				var category *models.ExpenseCategory
@@ -73,9 +71,9 @@ func (h *ExpenseHandler) SetupRoutes(
 				}
 
 				filter := &dto.ExpenseFilter{
-					StartDate: startDate,
-					EndDate:   endDate,
-					Category:  category,
+					Date:     date,
+					Monthly:  monthly,
+					Category: category,
 				}
 
 				expenses, err := h.Service.GetExpensesByUserID(*filter, r)

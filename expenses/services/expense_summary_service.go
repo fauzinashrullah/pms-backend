@@ -16,7 +16,7 @@ func (s *ExpenseService) GetSummary(r *http.Request) (*models.ExpenseSummary, *e
 
 	var filter dto.ExpenseFilter
 	today := time.Now()
-	filter.Today = &today
+	filter.Date = &today
 	filter.UserID = userID
 
 	startOfMonth := time.Date(

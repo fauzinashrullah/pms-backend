@@ -45,6 +45,8 @@ claims := &Claims{
 	if error != nil {
 		return "", "", errors.New(errors.CodeInternalServerError, "failed to generate access token")
 	}
+
+	// Generate Random Bytes for Refresh Token
 	randomBytes := make([]byte, 32)
 
 	if _, error := rand.Read(randomBytes); error != nil {

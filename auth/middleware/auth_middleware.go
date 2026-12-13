@@ -11,7 +11,7 @@ type Middleware struct{
 	
 }
 
-func (s *Middleware) RequireAuth() func(http.Handler) http.Handler {
+func (m *Middleware) RequireAuth() func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 

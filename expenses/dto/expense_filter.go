@@ -7,10 +7,9 @@ import (
 
 type ExpenseFilter struct {
 	UserID       int64
-	StartDate    *time.Time
-	EndDate      *time.Time
-	Category     *models.ExpenseCategory
-	Today        *time.Time
+	Date         *time.Time
+	Monthly      bool
 	StartOfMonth *time.Time
 	EndOfMonth   *time.Time
+	Category     *models.ExpenseCategory
 }

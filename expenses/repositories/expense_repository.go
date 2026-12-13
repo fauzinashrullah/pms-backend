@@ -13,7 +13,7 @@ type ExpenseRepository struct {
 }
 
 func (r *ExpenseRepository) CreateExpense(expense *models.Expense) *errors.AppError {
-	expenseDate, error := time.Parse("02-01-2006", expense.ExpenseDate)
+	expenseDate, error := time.Parse("2006-01-02", expense.ExpenseDate)
 	if error != nil {
 		return errors.New(errors.CodeInvalidInput, error.Error())
 	}
@@ -50,11 +50,11 @@ func (r *ExpenseRepository) GetExpensesByUserID(filter dto.ExpenseFilter) ([]*dt
 			description
 		FROM expenses 
 		WHERE user_id = $1
-		AND ($2::date IS NULL OR expense_date >= $2)
-		AND ($3::date IS NULL OR expense_date <= $3)
+		AND expense_date >= $2
+		AND expense_date <= $3
 		AND ($4::text IS NULL OR category = $4)
 		ORDER BY id DESC;`,
-		filter.UserID, filter.StartDate, filter.EndDate, filter.Category,
+		filter.UserID, filter.StartOfMonth, filter.EndOfMonth, filter.Category,
 	)
 	if err != nil {
 		return nil, errors.New(errors.CodeDatabaseError, err.Error())
@@ -64,17 +64,19 @@ func (r *ExpenseRepository) GetExpensesByUserID(filter dto.ExpenseFilter) ([]*dt
 	var responses []*dto.ExpenseResponse
 	for rows.Next() {
 		var response dto.ExpenseResponse
+		var expenseDate time.Time
 		if err := rows.Scan(
 			&response.ID,
 			&response.Title,
 			&response.Quantity,
 			&response.Amount,
 			&response.Category,
-			&response.ExpenseDate,
+			&expenseDate,
 			&response.UnitPrice,
 			&response.Description); err != nil {
 			return nil, errors.New(errors.CodeDatabaseError, err.Error())
 		}
+		response.ExpenseDate = expenseDate.Format("2006-01-02")
 		responses = append(responses, &response)
 	}
 
@@ -144,7 +146,7 @@ func (r *ExpenseRepository) GetSummary(filter dto.ExpenseFilter) (*models.Expens
 			), 0) AS monthly
 		FROM expenses
 		WHERE user_id = $4
-		`, filter.Today, filter.StartOfMonth, filter.EndOfMonth, filter.UserID)
+		`, filter.Date, filter.StartOfMonth, filter.EndOfMonth, filter.UserID)
 
 	var summary models.ExpenseSummary
 	err := row.Scan(

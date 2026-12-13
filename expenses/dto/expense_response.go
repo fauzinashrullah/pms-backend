@@ -1,6 +1,8 @@
 package dto
 
-import "pms-be/expenses/models"
+import (
+	"pms-be/expenses/models"
+)
 
 type ExpenseResponse struct {
 	ID          int64

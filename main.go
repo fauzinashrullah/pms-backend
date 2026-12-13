@@ -49,9 +49,12 @@ func main() {
 	authHandler.SetupRoutes(mux)
 	expenseHandler.SetupRoutes(mux, middleware.RequireAuth())
 
+
+handler := middleware.CORS(mux)
+
 	// Start the server
 	log.Println("Server is running on port 8080...")
-	if err := http.ListenAndServe(":8080", mux); err != nil {
+	if err := http.ListenAndServe(":8080", handler); err != nil {
 		log.Fatal(err)
 	}
 }
