@@ -53,7 +53,7 @@ func (r *ExpenseRepository) GetExpensesByUserID(filter dto.ExpenseFilter) ([]*dt
 		AND expense_date >= $2
 		AND expense_date <= $3
 		AND ($4::text IS NULL OR category = $4)
-		ORDER BY id DESC;`,
+		ORDER BY expense_date DESC, id DESC;`,
 		filter.UserID, filter.StartOfMonth, filter.EndOfMonth, filter.Category,
 	)
 	if err != nil {
@@ -139,33 +139,79 @@ func (r *ExpenseRepository) GetSummary(filter dto.ExpenseFilter) (*models.Expens
 		`SELECT
 			COALESCE(SUM(amount)FILTER(
 			WHERE expense_date = $1::date
-			), 0) AS daily,
-			COALESCE(SUM(amount)FILTER(
-			WHERE expense_date >= $2::date
-			AND expense_date <= $3::date
-			), 0) AS monthly
+			), 0) AS daily
 		FROM expenses
-		WHERE user_id = $4
-		`, filter.Date, filter.StartOfMonth, filter.EndOfMonth, filter.UserID)
+		WHERE user_id = $2
+		`, filter.Date, filter.UserID)
 
 	var summary models.ExpenseSummary
 	err := row.Scan(
 		&summary.Daily,
-		&summary.Monthly,
 	)
 	if err != nil {
 		return nil, errors.New(errors.CodeInternalServerError, err.Error())
 	}
 
 	rows, err := r.DB.Query(
+		`WITH months AS (
+    SELECT generate_series(
+        DATE_TRUNC('month', $2::date) - INTERVAL '3 months',
+        DATE_TRUNC('month', $2::date),
+        INTERVAL '1 month'
+    )::date AS month
+),
+monthly_totals AS (
+    SELECT
+        DATE_TRUNC('month', expense_date)::date AS month,
+    COUNT(*) AS transaction_count,
+        SUM(amount) AS total
+    FROM expenses
+    WHERE user_id = $1
+	AND expense_date >= DATE_TRUNC('month', $2::date) - INTERVAL '3 months'
+      AND expense_date < DATE_TRUNC('month', $2::date) + INTERVAL '1 month'
+    GROUP BY 1
+)
+SELECT
+    TO_CHAR(m.month, 'YYYY-MM') AS month,
+    COALESCE(mt.transaction_count, 0) AS transaction_count,
+    COALESCE(mt.total, 0) AS total
+FROM months m
+LEFT JOIN monthly_totals mt ON mt.month = m.month
+ORDER BY m.month DESC;
+		`, filter.UserID, filter.Date)
+
+	if err != nil {
+		return nil, errors.New(errors.CodeInternalServerError, err.Error())
+	}
+	defer rows.Close()
+
+	for rows.Next() {
+		var monthlyHistory models.ExpenseHistory
+		if err := rows.Scan(
+			&monthlyHistory.Month,
+			&monthlyHistory.TotalTransactions,
+			&monthlyHistory.Total,
+		); err != nil {
+			return nil, errors.New(errors.CodeInternalServerError, err.Error())
+		}
+		summary.MonthlyHistory = append(summary.MonthlyHistory, monthlyHistory)
+	}
+
+	if err != rows.Err() {
+		return nil, errors.New(errors.CodeInternalServerError, "Rows error")
+	}
+
+	rows, err = r.DB.Query(
 		`SELECT
 			SUM(amount) as total,
 			category
 		FROM expenses
 		WHERE user_id = $1
+		AND expense_date >= $2::date
+		AND expense_date <= $3::date
 		GROUP BY category
 		ORDER BY category;
-		`, filter.UserID)
+		`, filter.UserID, filter.StartOfMonth, filter.EndOfMonth)
 
 	if err != nil {
 		return nil, errors.New(errors.CodeInternalServerError, err.Error())

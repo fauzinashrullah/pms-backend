@@ -8,23 +8,22 @@ import (
 	"time"
 )
 
-func (s *ExpenseService) GetSummary(r *http.Request) (*models.ExpenseSummary, *errors.AppError) {
+func (s *ExpenseService) GetSummary(r *http.Request, date time.Time) (*models.ExpenseSummary, *errors.AppError) {
 	userID, err := getUserID(r)
 	if err != nil {
 		return nil, err
 	}
 
 	var filter dto.ExpenseFilter
-	today := time.Now()
-	filter.Date = &today
+	filter.Date = &date
 	filter.UserID = userID
 
 	startOfMonth := time.Date(
-		today.Year(),
-		today.Month(),
+		date.Year(),
+		date.Month(),
 		1,
 		0, 0, 0, 0,
-		today.Location(),
+		date.Location(),
 	)
 
 	endOfMonth := startOfMonth.AddDate(0, 1, 0)

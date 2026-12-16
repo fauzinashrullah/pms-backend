@@ -70,13 +70,19 @@ func (c ExpenseCategory) IsValid() *errors.AppError {
 
 type ExpenseSummary struct {
 	Daily             float64                `json:"daily"`
-	Monthly           float64                `json:"monthly"`
+	MonthlyHistory    []ExpenseHistory         `json:"monthly"`
 	MonthlyByCategory []ExpenseCategoryMonth `json:"monthlyByCategory"`
 }
 
+type ExpenseHistory struct {
+	Month string  `json:"month"`
+	TotalTransactions float64 `json:"transactions"`
+	Total float64 `json:"total"`
+}
+
 type ExpenseCategoryMonth struct {
-	Total    float64           `json:"total"`
 	Category ExpenseCategory `json:"category"`
+	Total    float64         `json:"total"`
 }
 
 type ExpenseCategory string

@@ -52,7 +52,6 @@ func (h *ExpenseHandler) SetupRoutes(
 						return
 					}
 					date = &parsed
-
 				}
 
 				monthlyStr := r.URL.Query().Get("monthly")
@@ -165,7 +164,18 @@ func (h *ExpenseHandler) SetupRoutes(
 	mux.Handle("GET /expenses/summary",
 		auth(http.HandlerFunc(
 			func(w http.ResponseWriter, r *http.Request) {
-				summaryOverview, err := h.Service.GetSummary(r)
+				query := r.URL.Query()
+				var date time.Time
+
+				if value := query.Get("date"); value != "" {
+					parsed, error := time.Parse("2006-01-02", value)
+					if error != nil {
+						errors.WriteHTTP(w, errors.New(errors.CodeInvalidInput, error.Error()))
+						return
+					}
+					date = parsed
+				}
+				summaryOverview, err := h.Service.GetSummary(r,date)
 				if err != nil {
 					errors.WriteHTTP(w, err)
 					return
