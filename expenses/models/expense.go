@@ -53,15 +53,12 @@ func (e *Expense) Validate() *errors.AppError {
 
 func (c ExpenseCategory) IsValid() *errors.AppError {
 	switch c {
-	case CategoryKebutuhan,
-		CategoryMakan,
-		CategoryJajan,
-		CategoryHighValue,
-		CategoryWearable,
-		CategoryHousehold,
-		CategoryOperasional,
-		CategoryMaintenance,
-		CategoryModifikasi:
+	case CategoryNeeds,
+		CategoryFood,
+		CategoryLeisure,
+		CategoryShopping,
+		CategoryTransport,
+		CategoryMaintenance:
 		return nil
 	default:
 		return errors.New(errors.CodeInvalidInput, "invalid expense category")
@@ -88,13 +85,10 @@ type ExpenseCategoryMonth struct {
 type ExpenseCategory string
 
 const (
-	CategoryKebutuhan   ExpenseCategory = "KEBUTUHAN"
-	CategoryMakan       ExpenseCategory = "MAKAN"
-	CategoryJajan       ExpenseCategory = "JAJAN"
-	CategoryHighValue   ExpenseCategory = "HIGH_VALUE"
-	CategoryWearable    ExpenseCategory = "WEARABLE"
-	CategoryHousehold   ExpenseCategory = "HOUSEHOLD"
-	CategoryOperasional ExpenseCategory = "OPERASIONAL"
+	CategoryNeeds   ExpenseCategory = "NEEDS"
+	CategoryFood      ExpenseCategory = "FOOD"
+	CategoryLeisure       ExpenseCategory = "LEISURE"
+	CategoryShopping   ExpenseCategory = "SHOPPING"
+	CategoryTransport ExpenseCategory = "TRANSPORT"
 	CategoryMaintenance ExpenseCategory = "MAINTENANCE"
-	CategoryModifikasi  ExpenseCategory = "MODIFIKASI"
 )
