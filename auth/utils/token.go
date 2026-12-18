@@ -11,7 +11,6 @@ import (
 	"time"
 
 	"github.com/golang-jwt/jwt/v5"
-	"github.com/joho/godotenv"
 )
 
 const (
@@ -23,16 +22,14 @@ type Claims struct {
 	jwt.RegisteredClaims
 }
 
-
-
 func GenerateAllToken(userID int64) (string, string, *errors.AppError) {
 
-secretKey, err := getSecretKey()
+	secretKey, err := getSecretKey()
 	if err != nil {
 		return "", "", err
 	}
 
-claims := &Claims{
+	claims := &Claims{
 		RegisteredClaims: jwt.RegisteredClaims{
 			Subject:   strconv.FormatInt(userID, 10),
 			ExpiresAt: jwt.NewNumericDate(time.Now().Add(AccessTokenDuration)),
@@ -89,7 +86,6 @@ func ValidateAccessToken(tokenString string) (int64, *errors.AppError) {
 }
 
 func getSecretKey() (string, *errors.AppError) {
-	godotenv.Load()
 	secretKey := os.Getenv("JWT_SECRET")
 	if secretKey == "" {
 		return "", errors.New(errors.CodeInternalServerError, "JWT_SECRET environment variable is not set")
