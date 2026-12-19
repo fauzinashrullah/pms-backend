@@ -24,7 +24,7 @@ func (r *AuthRepository) CreateUser(user *models.User) *errors.AppError {
 }
 
 func (r *AuthRepository) GetUserByEmail(email string) (*models.User, *errors.AppError) {
-	row := r.DB.QueryRow("SELECT id, name, email, password FROM users WHERE email = $1", email)
+	row := r.DB.QueryRow("SELECT id, username, email, password FROM users WHERE email = $1", email)
 
 	var user models.User
 	err := row.Scan(&user.ID, &user.Name, &user.Email, &user.Password)
@@ -51,7 +51,7 @@ func (r *AuthRepository) SaveRefreshToken(userID int64, refreshToken string, exp
 	if err != nil {
 		return &errors.AppError{
 			Code:    errors.CodeInternalServerError,
-			Message: "failed to save refresh token",
+			Message: "failed to save refresh token: " + err.Error(),
 			Err:     err,
 		}
 	}
@@ -59,7 +59,7 @@ func (r *AuthRepository) SaveRefreshToken(userID int64, refreshToken string, exp
 }
 
 func (r *AuthRepository) GetRefreshToken(refreshToken string) (*models.RefreshToken, *errors.AppError) {
-	row := r.DB.QueryRow("SELECT id, user_id, token_hash, expires_at FROM refresh_tokens WHERE token_hash = $1", refreshToken)
+	row := r.DB.QueryRow("SELECT id, user_id, token_hash, expires_at FROM refresh_tokens WHERE token_hash = $1 AND expires_at > NOW();", refreshToken)
 
 	var token models.RefreshToken
 	err := row.Scan(&token.ID, &token.UserID, &token.TokenHash, &token.ExpiresAt)
@@ -67,7 +67,7 @@ func (r *AuthRepository) GetRefreshToken(refreshToken string) (*models.RefreshTo
 		if err == sql.ErrNoRows {
 			return nil, &errors.AppError{
 				Code:    errors.CodeNotFound,
-				Message: "refresh token not found",
+				Message: "refresh token not found: " + err.Error(),
 				Err:     err,
 			}
 		}

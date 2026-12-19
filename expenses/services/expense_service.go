@@ -24,7 +24,9 @@ func (s *ExpenseService) CreateExpense(expense *models.Expense, r *http.Request)
 		return err
 	}
 
+	createdAt := time.Now()
 	expense.UserID = userID
+	expense.CreatedAt = createdAt.Format("2006-01-02 15:04:05")
 
 	return s.Repository.CreateExpense(expense)
 }

@@ -21,4 +21,5 @@ func SetTokenCookie(
 		SameSite: http.SameSiteLaxMode,
 		MaxAge:   int(maxAge.Seconds()),
 	})
+	
 } 

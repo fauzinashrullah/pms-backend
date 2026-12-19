@@ -44,6 +44,7 @@ func (h *ExpenseHandler) SetupRoutes(
 			func(w http.ResponseWriter, r *http.Request) {
 				query := r.URL.Query()
 				var date *time.Time
+				var monthly bool
 
 				if value := query.Get("date"); value != "" {
 					parsed, error := time.Parse("2006-01-02", value)
@@ -54,12 +55,15 @@ func (h *ExpenseHandler) SetupRoutes(
 					date = &parsed
 				}
 
-				monthlyStr := r.URL.Query().Get("monthly")
-
-				monthly, error := strconv.ParseBool(monthlyStr)
-				if error != nil {
-					errors.WriteHTTP(w, errors.New(errors.CodeInvalidInput, error.Error()))
-					return
+				if value := query.Get("monthly"); value != "" {
+					parsed, error := strconv.ParseBool(value)
+					if error != nil {
+						errors.WriteHTTP(w, errors.New(errors.CodeInvalidInput, error.Error()))
+						return
+					}
+					monthly = parsed
+				}else{
+					monthly = false
 				}
 
 				var category *models.ExpenseCategory

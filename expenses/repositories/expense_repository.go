@@ -19,18 +19,19 @@ func (r *ExpenseRepository) CreateExpense(expense *models.Expense) *errors.AppEr
 	}
 
 	_, err := r.DB.Exec(
-		"INSERT INTO expenses (title, quantity, amount, category, description, user_id, expense_date) VALUES ($1, $2, $3, $4, $5, $6, $7)",
+		"INSERT INTO expenses (title, quantity, amount, category, note, user_id, expense_date, created_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)",
 		expense.Title,
 		expense.Quantity,
 		expense.Amount,
 		expense.Category,
 		expense.Description,
 		expense.UserID,
-		expenseDate)
+		expenseDate,
+		expense.CreatedAt)
 	if err != nil {
 		return &errors.AppError{
 			Code:    errors.CodeDatabaseError,
-			Message: "failed to create expense",
+			Message: "failed to create expense: " + err.Error(),
 			Err:     err,
 		}
 	}
@@ -38,6 +39,8 @@ func (r *ExpenseRepository) CreateExpense(expense *models.Expense) *errors.AppEr
 }
 
 func (r *ExpenseRepository) GetExpensesByUserID(filter dto.ExpenseFilter) ([]*dto.ExpenseResponse, *errors.AppError) {
+	var note sql.NullString
+
 	rows, err := r.DB.Query(
 		`SELECT 
 			id, 
@@ -47,7 +50,7 @@ func (r *ExpenseRepository) GetExpensesByUserID(filter dto.ExpenseFilter) ([]*dt
 			category, 
 			expense_date,
 			amount / NULLIF(quantity, 0) AS unit_price,
-			description
+			note
 		FROM expenses 
 		WHERE user_id = $1
 		AND expense_date >= $2
@@ -73,8 +76,12 @@ func (r *ExpenseRepository) GetExpensesByUserID(filter dto.ExpenseFilter) ([]*dt
 			&response.Category,
 			&expenseDate,
 			&response.UnitPrice,
-			&response.Description); err != nil {
+			&note); err != nil {
 			return nil, errors.New(errors.CodeDatabaseError, err.Error())
+		}
+		response.Description = ""
+		if note.Valid{
+			response.Description = note.String
 		}
 		response.ExpenseDate = expenseDate.Format("2006-01-02")
 		responses = append(responses, &response)
@@ -88,7 +95,7 @@ func (r *ExpenseRepository) GetExpensesByUserID(filter dto.ExpenseFilter) ([]*dt
 }
 
 func (r *ExpenseRepository) GetExpenseByID(expenseID int64) (*models.Expense, *errors.AppError) {
-	row := r.DB.QueryRow("SELECT id, user_id, title, quantity, amount, category, description, expense_date FROM expenses WHERE id = $1", expenseID)
+	row := r.DB.QueryRow("SELECT id, user_id, title, quantity, amount, category, note, expense_date FROM expenses WHERE id = $1", expenseID)
 
 	var expense models.Expense
 	err := row.Scan(&expense.ID, &expense.UserID, &expense.Title, &expense.Quantity, &expense.Amount, &expense.Category, &expense.Description, &expense.ExpenseDate)
@@ -116,7 +123,7 @@ func (r *ExpenseRepository) DeleteExpense(expenseID int64) *errors.AppError {
 
 func (r *ExpenseRepository) UpdateExpense(expense *models.Expense) *errors.AppError {
 	_, err := r.DB.Exec(
-		"UPDATE expenses SET title = $1, quantity = $2, amount = $3, category = $4, description = $5, expense_date = $6 WHERE id = $7",
+		"UPDATE expenses SET title = $1, quantity = $2, amount = $3, category = $4, note = $5, expense_date = $6 WHERE id = $7",
 		expense.Title,
 		expense.Quantity,
 		expense.Amount,

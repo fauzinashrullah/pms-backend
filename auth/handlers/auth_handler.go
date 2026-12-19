@@ -17,7 +17,7 @@ type AuthHandler struct {
 
 func (h *AuthHandler) SetupRoutes(mux *http.ServeMux) *http.ServeMux {
 	// Register a new user
-	mux.HandleFunc("POST /users",
+	mux.HandleFunc("POST /auth/users",
 		func(w http.ResponseWriter, r *http.Request) {
 			var user models.User
 			if err := json.NewDecoder(r.Body).Decode(&user); err != nil {
@@ -33,7 +33,7 @@ func (h *AuthHandler) SetupRoutes(mux *http.ServeMux) *http.ServeMux {
 			response.JSON(w, http.StatusCreated, message("Register Success"))
 		})
 	// Login and authenticate user
-	mux.HandleFunc("POST /auth",
+	mux.HandleFunc("POST /auth/login",
 		func(w http.ResponseWriter, r *http.Request) {
 			var credentials struct {
 				Email    string `json:"email"`
@@ -75,7 +75,7 @@ func (h *AuthHandler) SetupRoutes(mux *http.ServeMux) *http.ServeMux {
 		func(w http.ResponseWriter, r *http.Request) {
 			cookie, error := r.Cookie("refresh_token")
 			if error != nil {
-				errors.WriteHTTP(w, errors.New(errors.CodeUnauthorized, "Refresh token not found"))
+				errors.WriteHTTP(w, errors.New(errors.CodeUnauthorized, "Refresh token not found"+error.Error()))
 				return
 			}
 

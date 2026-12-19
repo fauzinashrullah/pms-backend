@@ -77,6 +77,8 @@ func ValidateAccessToken(tokenString string) (int64, *errors.AppError) {
 		return 0, errors.New(errors.CodeUnauthorized, "invalid access token")
 	}
 
+	
+
 	userID, error := strconv.ParseInt(claims.Subject, 10, 64)
 	if error != nil {
 		return 0, errors.New(errors.CodeDatabaseError, "failed to parse user ID")
